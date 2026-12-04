@@ -144,6 +144,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <div class="nav-tab" onclick="showScreen('crm')">CRM <span class="badge" id="leadCount">24</span></div>
     <div class="nav-tab" onclick="showScreen('journeys')">Journeys</div>
     <div class="nav-tab" onclick="showScreen('social')">Social</div>
+    <div class="nav-tab" onclick="showScreen('campaigns')">Campaigns</div>
+    <div class="nav-tab" onclick="showScreen('watertest')">Water Tests</div>
+    <div class="nav-tab" onclick="showScreen('products')">Products</div>
+    <div class="nav-tab" onclick="showScreen('phonesales')">Phone Sales</div>
     <div class="nav-tab" onclick="showScreen('training')">Training</div>
   </div>
   <div class="gps-status"><div class="gps-dot"></div> GPS Active</div>
@@ -232,6 +236,70 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
         <span style="font-size:13px;color:var(--yellow);font-weight:700">Level: Silver</span>
       </div>
       <div id="trainingList"></div>
+    </div>
+  </div>
+
+  <!-- ═══ CAMPAIGNS (Mass Email/SMS/WhatsApp) ═══ -->
+  <div class="screen" id="screen-campaigns">
+    <div class="journeys-layout">
+      <div class="journey-header">
+        <h2>Campaign Center</h2>
+        <button class="canvass-btn primary" style="font-size:12px;padding:8px 16px" onclick="alert('New Campaign Wizard:\n1. Choose channel (Email/SMS/WhatsApp/Post Mail)\n2. Select audience (All leads, Hot leads, Spanish-speaking, New movers, by ZIP)\n3. Pick template or AI-generate\n4. Schedule or send now')">+ New Campaign</button>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:16px">
+        <div class="stat-box"><div class="n">1,247</div><div class="l">Emails Sent</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--cyan)">342</div><div class="l">SMS Sent</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--purple)">89</div><div class="l">WhatsApp</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--yellow)">45</div><div class="l">Postcards</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--red)">67%</div><div class="l">Open Rate</div></div>
+      </div>
+      <div class="journey-grid" id="campaignGrid"></div>
+    </div>
+  </div>
+
+  <!-- ═══ WATER TESTS ═══ -->
+  <div class="screen" id="screen-watertest">
+    <div class="journeys-layout">
+      <div class="journey-header">
+        <h2>Water Test Lab</h2>
+        <button class="canvass-btn primary" style="font-size:12px;padding:8px 16px" onclick="alert('Generate Test Kit QR Codes:\n- Batch of 25 kits: $125\n- Each kit has unique QR → auto-registers homeowner\n- Prepaid return envelope included\n- Results in 5-7 business days')">+ Order Test Kits</button>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+        <div class="stat-box"><div class="n">48</div><div class="l">Kits Distributed</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--cyan)">31</div><div class="l">Returned</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--yellow)">22</div><div class="l">Results Ready</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--green)">14</div><div class="l">Quotes Sent</div></div>
+      </div>
+      <div id="waterTestGrid" class="journey-grid"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PRODUCTS (QMP Catalog) ═══ -->
+  <div class="screen" id="screen-products">
+    <div class="journeys-layout">
+      <div class="journey-header">
+        <h2>QMP Product Catalog</h2>
+        <span style="font-size:12px;color:var(--muted)">Auto-recommend based on water test results</span>
+      </div>
+      <div id="productGrid" class="journey-grid"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PHONE SALES ═══ -->
+  <div class="screen" id="screen-phonesales">
+    <div class="journeys-layout">
+      <div class="journey-header">
+        <h2>Phone Sales Dashboard</h2>
+        <button class="canvass-btn primary" style="font-size:12px;padding:8px 16px" onclick="alert('Power Dialer:\nAuto-calls your top 10 leads by score.\nBilingual setter joins if homeowner speaks Spanish.\nCall recorded + transcribed by AI.')">Start Power Dialer</button>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:16px">
+        <div class="stat-box"><div class="n">156</div><div class="l">Calls Today</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--cyan)">43</div><div class="l">Connected</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--green)">12</div><div class="l">Appts Set</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--yellow)">3:42</div><div class="l">Avg Duration</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--purple)">28%</div><div class="l">Connect Rate</div></div>
+      </div>
+      <div id="phoneGrid" class="journey-grid"></div>
     </div>
   </div>
 
@@ -627,12 +695,172 @@ function renderTraining() {
 // INIT
 // ═══════════════════════════════════════════════════
 
+// ═══════════════════════════════════════════════════
+// CAMPAIGNS
+// ═══════════════════════════════════════════════════
+
+const CAMPAIGNS = [
+  {name:"New Mover Welcome Blast",channel:"Email + Postcard",audience:"New movers (3 detected this week)",sent:3,opens:2,clicks:1,status:"active",color:"var(--green)"},
+  {name:"Hard Water Alert — Apopka 32703",channel:"SMS + Email",audience:"All homeowners in ZIP 32703",sent:245,opens:167,clicks:43,status:"active",color:"var(--green)"},
+  {name:"Free Water Test — Spanish",channel:"WhatsApp + SMS",audience:"Latino homeowners (Hispanic% > 30)",sent:89,opens:71,clicks:28,status:"active",color:"var(--yellow)"},
+  {name:"Holiday Filter Replacement",channel:"Email",audience:"Past customers — installed 6+ months ago",sent:33,opens:22,clicks:8,status:"scheduled",color:"var(--cyan)"},
+  {name:"Neighborhood Blitz — Kissimmee",channel:"Post Mail + Door Knock",audience:"All owner-occupied homes in 34741",sent:120,opens:0,clicks:0,status:"preparing",color:"var(--muted)"},
+  {name:"Webinar: 'Is Your Water Safe?'",channel:"Email + SMS + Social",audience:"All leads not yet converted",sent:412,opens:287,clicks:94,status:"completed",color:"var(--purple)"},
+];
+
+function renderCampaigns() {
+  document.getElementById('campaignGrid').innerHTML = CAMPAIGNS.map(c => {
+    const openRate = c.sent ? Math.round(c.opens/c.sent*100) : 0;
+    const clickRate = c.sent ? Math.round(c.clicks/c.sent*100) : 0;
+    return `<div class="journey-card">
+      <h3>${c.name} <span style="float:right;font-size:10px;color:${c.color};font-weight:700">${c.status.toUpperCase()}</span></h3>
+      <div class="desc">${c.channel} | ${c.audience}</div>
+      <div class="metrics" style="margin-top:10px">
+        <div class="metric">Sent: <span class="v">${c.sent}</span></div>
+        <div class="metric">Opens: <span class="v">${openRate}%</span></div>
+        <div class="metric">Clicks: <span class="v">${clickRate}%</span></div>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:10px">
+        <button style="flex:1;padding:6px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;color:var(--cyan);font-size:10px;font-weight:700;cursor:pointer">View Report</button>
+        <button style="flex:1;padding:6px;background:var(--green);border:none;border-radius:4px;color:var(--bg);font-size:10px;font-weight:700;cursor:pointer">${c.status==='completed'?'Clone':'Edit'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// WATER TESTS
+// ═══════════════════════════════════════════════════
+
+const WATER_TESTS = [
+  {name:"Maria Rodriguez",addr:"1234 Pine St, Orlando",kit:"KIT-0847",status:"results_ready",hardness:420,tds:480,ph:7.2,contaminants:["Trihalomethanes","Lead","Chlorine"],recommendation:"QMP Defender RO + Softener Combo",urgency:"HIGH",lang:"ES"},
+  {name:"Carlos Hernandez",addr:"5678 Oak Ave, Orlando",kit:"KIT-0848",status:"results_ready",hardness:380,tds:440,ph:6.8,contaminants:["Hardness","PFAS","Chloramine"],recommendation:"QMP Hydronex iGen Whole House",urgency:"HIGH",lang:"ES"},
+  {name:"Robert Johnson",addr:"3456 Maple Ln, Orlando",kit:"KIT-0849",status:"in_lab",hardness:0,tds:0,ph:0,contaminants:[],recommendation:"Pending lab results",urgency:"",lang:"EN"},
+  {name:"Jose Santos",addr:"7890 Cedar Ct, Ocoee",kit:"KIT-0850",status:"results_ready",hardness:510,tds:580,ph:7.5,contaminants:["Extreme Hardness","Iron","Nitrate"],recommendation:"QMP Defender Ultra + Iron Filter",urgency:"CRITICAL",lang:"ES"},
+  {name:"Patricia Nguyen",addr:"2345 Birch Rd, Winter Park",kit:"KIT-0851",status:"mailed",hardness:0,tds:0,ph:0,contaminants:[],recommendation:"Awaiting return",urgency:"",lang:"EN"},
+  {name:"Miguel Ramirez",addr:"6789 Willow Way, Apopka",kit:"KIT-0852",status:"results_ready",hardness:480,tds:520,ph:7.1,contaminants:["Hardness","Chlorine","Sulfur"],recommendation:"QMP Hydronex iGen C",urgency:"HIGH",lang:"ES"},
+  {name:"David Torres",addr:"4680 Magnolia St, Kissimmee",kit:"KIT-0853",status:"distributed",hardness:0,tds:0,ph:0,contaminants:[],recommendation:"Not yet returned",urgency:"",lang:"ES"},
+  {name:"Elena Petrova",addr:"3579 Palm Dr, Orlando",kit:"KIT-0854",status:"results_ready",hardness:300,tds:350,ph:7.4,contaminants:["Trihalomethanes","Chloramine"],recommendation:"QMP Defender RO System",urgency:"MEDIUM",lang:"EN"},
+];
+
+function renderWaterTests() {
+  document.getElementById('waterTestGrid').innerHTML = WATER_TESTS.map(t => {
+    const statusColors = {results_ready:'var(--green)',in_lab:'var(--cyan)',mailed:'var(--yellow)',distributed:'var(--muted)'};
+    const statusLabels = {results_ready:'Results Ready',in_lab:'In Lab',mailed:'In Transit',distributed:'Distributed'};
+    const urgencyColors = {CRITICAL:'var(--red)',HIGH:'var(--yellow)',MEDIUM:'var(--cyan)'};
+    return `<div class="journey-card" style="${t.urgency?'border-left:3px solid '+(urgencyColors[t.urgency]||'var(--border)'):''}">
+      <h3>${t.name} ${t.lang==='ES'?'<span style="color:var(--yellow);font-size:10px">ES</span>':''}
+        <span style="float:right;font-size:10px;color:${statusColors[t.status]}">${statusLabels[t.status]}</span></h3>
+      <div class="desc">${t.addr} | Kit: ${t.kit}</div>
+      ${t.status==='results_ready'?`
+        <div style="margin-top:10px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:6px">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+            <div style="text-align:center"><div style="font-size:18px;font-weight:800;color:${t.hardness>400?'var(--red)':t.hardness>200?'var(--yellow)':'var(--green)'}">${t.hardness}</div><div style="font-size:9px;color:var(--muted)">Hardness PPM</div></div>
+            <div style="text-align:center"><div style="font-size:18px;font-weight:800;color:var(--cyan)">${t.tds}</div><div style="font-size:9px;color:var(--muted)">TDS</div></div>
+            <div style="text-align:center"><div style="font-size:18px;font-weight:800;color:var(--green)">${t.ph}</div><div style="font-size:9px;color:var(--muted)">pH Level</div></div>
+          </div>
+          <div style="font-size:11px;color:var(--red);margin-bottom:4px">Contaminants: ${t.contaminants.join(', ')}</div>
+          <div style="font-size:11px;color:var(--green);font-weight:700">AI Recommendation: ${t.recommendation}</div>
+          ${t.urgency?`<div style="font-size:10px;color:${urgencyColors[t.urgency]};font-weight:700;margin-top:4px">Urgency: ${t.urgency}</div>`:''}
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <button onclick="alert('Quote generated for ${t.name}:\\n\\nSystem: ${t.recommendation}\\nPrice: $3,200 installed\\nFinancing: $29/mo for 120 months\\n\\nSending via ${t.lang==='ES'?'WhatsApp (Spanish)':'Email (English)'}...')" style="flex:1;padding:6px;background:var(--green);border:none;border-radius:4px;color:var(--bg);font-size:10px;font-weight:700;cursor:pointer">Send Quote</button>
+          <button onclick="alert('Calling ${t.name} to discuss results...\\n${t.lang==='ES'?'Bilingual setter joining the call.':''}')" style="flex:1;padding:6px;background:var(--cyan);border:none;border-radius:4px;color:var(--bg);font-size:10px;font-weight:700;cursor:pointer">Call Now</button>
+        </div>
+      `:'<div style="margin-top:8px;font-size:11px;color:var(--muted)">'+t.recommendation+'</div>'}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// PRODUCTS (QMP Catalog)
+// ═══════════════════════════════════════════════════
+
+const PRODUCTS = [
+  {name:"QMP Hydronex iGen",type:"Whole House System",price:"$2,800",forCondition:"Hard water 200-400 PPM",features:["Salt-free conditioning","10-year warranty","IoT monitoring"],img:"hydronex",sold:34},
+  {name:"QMP Hydronex iGen C",type:"Whole House + Carbon",price:"$3,400",forCondition:"Hard water + chlorine/chloramine",features:["Activated carbon stage","Salt-free","Removes taste/odor"],img:"igenc",sold:28},
+  {name:"QMP Defender RO",type:"Reverse Osmosis",price:"$1,200",forCondition:"TDS > 300, contaminants",features:["5-stage filtration","Under-sink install","99.9% contaminant removal"],img:"defender",sold:52},
+  {name:"QMP Defender Ultra",type:"RO + Softener Combo",price:"$4,200",forCondition:"Extreme hardness + contaminants",features:["Whole house + point-of-use","Complete solution","Premium financing available"],img:"ultra",sold:18},
+  {name:"QMP Iron Filter",type:"Iron/Manganese Removal",price:"$1,800",forCondition:"Iron > 0.3 mg/L, staining",features:["Air injection oxidation","Self-cleaning","No chemicals"],img:"iron",sold:15},
+  {name:"QMP UV Sterilizer",type:"Bacteria/Virus Protection",price:"$600",forCondition:"Well water, bacteria risk",features:["99.99% bacteria kill","Low maintenance","Add-on to any system"],img:"uv",sold:22},
+];
+
+function renderProducts() {
+  document.getElementById('productGrid').innerHTML = PRODUCTS.map(p => `
+    <div class="journey-card">
+      <h3>${p.name} <span style="float:right;font-size:14px;color:var(--green);font-weight:800">${p.price}</span></h3>
+      <div class="desc">${p.type} | For: ${p.forCondition}</div>
+      <div style="margin-top:10px">
+        ${p.features.map(f => `<div style="font-size:11px;color:var(--text);padding:2px 0">✓ ${f}</div>`).join('')}
+      </div>
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:11px;color:var(--muted)">${p.sold} units sold this quarter</span>
+        <button onclick="alert('Quote builder:\\n\\nProduct: ${p.name}\\nPrice: ${p.price}\\nFinancing: Available\\n\\nSelect a lead from CRM to send this quote.')" style="padding:6px 14px;background:var(--green);border:none;border-radius:4px;color:var(--bg);font-size:10px;font-weight:700;cursor:pointer">Build Quote</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// PHONE SALES
+// ═══════════════════════════════════════════════════
+
+const CALL_LOG = [
+  {name:"Jose Santos",phone:"+14075555678",duration:"4:32",outcome:"appointment_set",lang:"ES",notes:"Scheduled in-home test for Saturday 10am. Very interested. Wife speaks only Spanish.",score:91},
+  {name:"Maria Rodriguez",phone:"+14075551234",duration:"2:15",outcome:"callback",lang:"ES",notes:"Busy now, call back Thursday after 3pm. Interested in results from test tube.",score:87},
+  {name:"Robert Johnson",phone:"+14075554567",duration:"6:48",outcome:"quote_sent",lang:"EN",notes:"Asked about pricing. Sent quote for Hydronex iGen C. Following up Monday.",score:65},
+  {name:"Patricia Nguyen",phone:"+14075556789",duration:"1:03",outcome:"voicemail",lang:"EN",notes:"Left voicemail. Auto-SMS follow-up sent.",score:58},
+  {name:"Miguel Ramirez",phone:"+14075557890",duration:"5:21",outcome:"appointment_set",lang:"ES",notes:"Booked Tuesday 2pm. Wants bilingual tech. Test results showed extreme hardness.",score:76},
+  {name:"David Torres",phone:"+14075553333",duration:"3:45",outcome:"interested",lang:"ES",notes:"Wants to discuss with wife. Will call back this weekend. Sent WhatsApp info packet.",score:79},
+  {name:"Sarah Williams",phone:"+14075554444",duration:"0:42",outcome:"not_interested",lang:"EN",notes:"Already has Culligan system. Marked as competitor.",score:62},
+  {name:"Luis Mendoza",phone:"+14075555555",duration:"4:12",outcome:"appointment_set",lang:"ES",notes:"Booked Friday 9am. New homeowner, very motivated. Skip traced phone worked.",score:85},
+];
+
+function renderPhoneSales() {
+  document.getElementById('phoneGrid').innerHTML = `
+    <div style="grid-column:1/-1">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border)">
+            <th style="text-align:left;padding:10px;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px">Lead</th>
+            <th style="text-align:left;padding:10px;color:var(--muted);font-size:10px;text-transform:uppercase">Phone</th>
+            <th style="text-align:center;padding:10px;color:var(--muted);font-size:10px;text-transform:uppercase">Duration</th>
+            <th style="text-align:center;padding:10px;color:var(--muted);font-size:10px;text-transform:uppercase">Outcome</th>
+            <th style="text-align:center;padding:10px;color:var(--muted);font-size:10px;text-transform:uppercase">Score</th>
+            <th style="text-align:left;padding:10px;color:var(--muted);font-size:10px;text-transform:uppercase">Notes</th>
+            <th style="text-align:center;padding:10px;color:var(--muted);font-size:10px;text-transform:uppercase">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${CALL_LOG.map(c => {
+            const outcomeColors = {appointment_set:'var(--green)',quote_sent:'var(--cyan)',callback:'var(--yellow)',interested:'var(--yellow)',voicemail:'var(--muted)',not_interested:'var(--red)'};
+            const outcomeLabels = {appointment_set:'APPT SET',quote_sent:'Quote Sent',callback:'Callback',interested:'Interested',voicemail:'Voicemail',not_interested:'Not Int.'};
+            return `<tr style="border-bottom:1px solid var(--border)">
+              <td style="padding:10px"><span style="color:var(--white);font-weight:600">${c.name}</span> ${c.lang==='ES'?'<span style="color:var(--yellow);font-size:9px;font-weight:700">ES</span>':''}</td>
+              <td style="padding:10px;color:var(--cyan)">${c.phone}</td>
+              <td style="padding:10px;text-align:center">${c.duration}</td>
+              <td style="padding:10px;text-align:center"><span style="color:${outcomeColors[c.outcome]};font-weight:700;font-size:10px">${outcomeLabels[c.outcome]}</span></td>
+              <td style="padding:10px;text-align:center;color:${c.score>=80?'var(--green)':c.score>=60?'var(--yellow)':'var(--muted)'};font-weight:700">${c.score}</td>
+              <td style="padding:10px;font-size:11px;color:var(--muted);max-width:250px">${c.notes}</td>
+              <td style="padding:10px;text-align:center"><button onclick="alert('Calling ${c.name}...')" style="padding:4px 10px;background:var(--green);border:none;border-radius:4px;color:var(--bg);font-size:10px;font-weight:700;cursor:pointer">Call</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   initMap();
   renderKanban();
   renderJourneys();
   renderSocial();
   renderTraining();
+  renderCampaigns();
+  renderWaterTests();
+  renderProducts();
+  renderPhoneSales();
 });
 </script>
 </body>
