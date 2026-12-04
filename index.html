@@ -2,604 +2,638 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GSD Territory Intelligence Map</title>
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Alka 4 Life — Field Intelligence Platform</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-  :root {
-    --bg: #0a0a0a; --surface: #111827; --border: #1f2937;
-    --green: #00FF88; --cyan: #00BFFF; --red: #FF3366; --yellow: #FFD700;
-    --text: #d1d5db; --white: #fff; --muted: #9ca3af;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+:root{--bg:#0a0a0a;--surface:#111827;--surface2:#1a2234;--border:#1f2937;--green:#00FF88;--cyan:#00BFFF;--red:#FF3366;--yellow:#FFD700;--purple:#7C3AED;--text:#d1d5db;--white:#fff;--muted:#6b7280}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column}
 
-  /* Sidebar */
-  .sidebar { width: 380px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
-  .sidebar-header { padding: 16px 20px; border-bottom: 1px solid var(--border); }
-  .logo { font-size: 18px; font-weight: 800; color: var(--white); }
-  .logo span { color: var(--green); }
-  .logo-sub { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
-  .sidebar-content { flex: 1; overflow-y: auto; padding: 16px 20px; }
+/* Top Nav */
+.topnav{height:52px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0;z-index:1000}
+.topnav .logo{font-size:16px;font-weight:800;color:var(--white)}
+.topnav .logo span{color:var(--green)}
+.topnav .logo small{font-size:10px;color:var(--muted);font-weight:400;margin-left:6px}
+.nav-tabs{display:flex;gap:2px;margin-left:24px;flex:1}
+.nav-tab{padding:8px 14px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border-radius:6px;transition:all .2s;white-space:nowrap}
+.nav-tab:hover{color:var(--white);background:rgba(255,255,255,.05)}
+.nav-tab.active{color:var(--green);background:rgba(0,255,136,.1)}
+.nav-tab .badge{background:var(--red);color:#fff;font-size:9px;padding:1px 5px;border-radius:8px;margin-left:4px;font-weight:700}
+.gps-status{font-size:11px;color:var(--green);display:flex;align-items:center;gap:4px}
+.gps-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 
-  /* Map */
-  #map { flex: 1; }
+/* Main Content */
+.main{flex:1;display:flex;overflow:hidden}
+.screen{display:none;flex:1;overflow:hidden}
+.screen.active{display:flex}
 
-  /* Panels */
-  .panel { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
-  .panel-header { padding: 12px 16px; background: rgba(0,255,136,0.05); border-bottom: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
-  .panel-header h3 { font-size: 13px; font-weight: 700; color: var(--green); letter-spacing: 1px; text-transform: uppercase; }
-  .panel-header .arrow { color: var(--muted); transition: transform 0.2s; }
-  .panel-header.collapsed .arrow { transform: rotate(-90deg); }
-  .panel-body { padding: 12px 16px; }
-  .panel-body.hidden { display: none; }
+/* ═══ MAP SCREEN ═══ */
+.map-container{flex:1;position:relative}
+#map{width:100%;height:100%}
+.map-sidebar{width:320px;background:var(--surface);border-left:1px solid var(--border);overflow-y:auto;flex-shrink:0}
+.map-sidebar h3{font-size:11px;font-weight:700;color:var(--green);letter-spacing:1.5px;text-transform:uppercase;padding:14px 16px 8px}
+.layer-row{display:flex;align-items:center;gap:8px;padding:6px 16px;cursor:pointer}
+.layer-row:hover{background:rgba(255,255,255,.03)}
+.layer-row input{accent-color:var(--green)}
+.layer-row label{font-size:12px;color:var(--text);cursor:pointer;flex:1}
+.layer-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 12px}
+.stat-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center}
+.stat-box .n{font-size:20px;font-weight:800;color:var(--green)}
+.stat-box .l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+.hotspot-card{margin:4px 16px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .2s}
+.hotspot-card:hover{border-color:var(--green)}
+.hotspot-card .city{font-size:13px;font-weight:700;color:var(--white)}
+.hotspot-card .meta{font-size:11px;color:var(--muted);margin-top:2px}
+.hotspot-card .score-bar{height:4px;background:var(--border);border-radius:2px;margin-top:6px;overflow:hidden}
+.hotspot-card .score-fill{height:100%;border-radius:2px;transition:width .3s}
 
-  /* Layers */
-  .layer-toggle { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
-  .layer-toggle:last-child { border-bottom: none; }
-  .layer-toggle input[type="checkbox"] { accent-color: var(--green); width: 16px; height: 16px; }
-  .layer-label { font-size: 13px; color: var(--text); flex: 1; }
-  .layer-badge { font-size: 10px; padding: 2px 8px; border-radius: 4px; font-weight: 700; }
-  .badge-green { background: rgba(0,255,136,0.15); color: var(--green); }
-  .badge-cyan { background: rgba(0,191,255,0.15); color: var(--cyan); }
-  .badge-red { background: rgba(255,51,102,0.15); color: var(--red); }
-  .badge-yellow { background: rgba(255,215,0,0.15); color: var(--yellow); }
+/* ═══ CANVASS SCREEN ═══ */
+.canvass-layout{flex:1;display:flex;flex-direction:column}
+#canvassMap{flex:1}
+.canvass-bar{height:60px;background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px}
+.canvass-btn{padding:10px 20px;border-radius:8px;font-size:13px;font-weight:700;border:none;cursor:pointer;transition:all .2s}
+.canvass-btn.primary{background:var(--green);color:var(--bg)}
+.canvass-btn.danger{background:var(--red);color:#fff}
+.canvass-btn.ghost{background:transparent;color:var(--cyan);border:1px solid var(--cyan)}
+.canvass-stats{display:flex;gap:16px;margin-left:auto}
+.canvass-stat{text-align:center}
+.canvass-stat .v{font-size:18px;font-weight:800;color:var(--green)}
+.canvass-stat .k{font-size:9px;color:var(--muted);text-transform:uppercase}
+.door-popup{min-width:220px}
+.door-popup h4{font-size:14px;font-weight:700;color:var(--bg);margin-bottom:4px}
+.door-popup .info{font-size:11px;color:#555;margin-bottom:2px}
+.door-popup .actions{display:flex;gap:4px;margin-top:8px}
+.door-popup .actions button{flex:1;padding:6px;border:none;border-radius:4px;font-size:10px;font-weight:700;cursor:pointer}
 
-  /* Dealer list */
-  .dealer-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.2s; }
-  .dealer-card:hover, .dealer-card.active { border-color: var(--green); }
-  .dealer-name { font-size: 14px; font-weight: 700; color: var(--white); }
-  .dealer-region { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .dealer-stats { display: flex; gap: 12px; margin-top: 8px; }
-  .dealer-stat { font-size: 11px; }
-  .dealer-stat .val { color: var(--green); font-weight: 700; }
+/* ═══ CRM KANBAN ═══ */
+.kanban{flex:1;display:flex;overflow-x:auto;padding:16px;gap:12px}
+.kanban-col{min-width:260px;width:260px;background:var(--surface);border:1px solid var(--border);border-radius:10px;display:flex;flex-direction:column;flex-shrink:0}
+.kanban-col-header{padding:12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.kanban-col-header h3{font-size:12px;font-weight:700;color:var(--white)}
+.kanban-col-header .count{font-size:11px;color:var(--muted);background:var(--bg);padding:2px 8px;border-radius:10px}
+.kanban-col-body{flex:1;overflow-y:auto;padding:8px}
+.lead-card{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;cursor:grab;transition:all .2s}
+.lead-card:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.lead-card .name{font-size:13px;font-weight:700;color:var(--white)}
+.lead-card .addr{font-size:11px;color:var(--muted);margin-top:2px}
+.lead-card .tags{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.lead-card .tag{font-size:9px;padding:2px 6px;border-radius:3px;font-weight:600}
+.tag-hot{background:rgba(255,51,102,.15);color:var(--red)}
+.tag-es{background:rgba(255,215,0,.15);color:var(--yellow)}
+.tag-new{background:rgba(0,255,136,.15);color:var(--green)}
+.tag-step{background:rgba(0,191,255,.15);color:var(--cyan)}
+.lead-card .phone{font-size:11px;color:var(--cyan);margin-top:4px}
+.lead-card .score{font-size:10px;color:var(--green);font-weight:700;float:right;margin-top:-20px}
 
-  /* Week planner */
-  .week-day { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
-  .week-day:last-child { border-bottom: none; }
-  .day-label { font-size: 12px; font-weight: 700; color: var(--cyan); min-width: 36px; }
-  .day-zones { font-size: 12px; color: var(--text); flex: 1; }
-  .day-count { font-size: 12px; font-weight: 700; color: var(--green); }
+/* ═══ JOURNEYS SCREEN ═══ */
+.journeys-layout{flex:1;padding:16px;overflow-y:auto}
+.journey-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.journey-header h2{font-size:18px;font-weight:800;color:var(--white)}
+.journey-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.journey-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+.journey-card h3{font-size:14px;font-weight:700;color:var(--white);margin-bottom:4px}
+.journey-card .desc{font-size:12px;color:var(--muted);margin-bottom:12px}
+.journey-card .steps{display:flex;gap:3px;margin-bottom:10px}
+.journey-card .step{flex:1;height:6px;border-radius:3px;background:var(--border)}
+.journey-card .step.done{background:var(--green)}
+.journey-card .step.active{background:var(--cyan);animation:pulse 1.5s infinite}
+.journey-card .metrics{display:flex;gap:16px}
+.journey-card .metric{font-size:11px}
+.journey-card .metric .v{color:var(--green);font-weight:700}
 
-  /* Info popup */
-  .mapboxgl-popup-content { background: var(--surface) !important; border: 1px solid var(--green) !important; border-radius: 10px !important; padding: 16px !important; color: var(--text) !important; min-width: 260px; box-shadow: 0 8px 32px rgba(0,0,0,0.5) !important; }
-  .mapboxgl-popup-tip { border-top-color: var(--green) !important; }
-  .mapboxgl-popup-close-button { color: var(--muted) !important; font-size: 18px; }
-  .popup-title { font-size: 15px; font-weight: 700; color: var(--white); margin-bottom: 6px; }
-  .popup-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; border-bottom: 1px solid var(--border); }
-  .popup-row:last-child { border-bottom: none; }
-  .popup-label { color: var(--muted); }
-  .popup-val { font-weight: 600; }
-  .popup-val.good { color: var(--green); }
-  .popup-val.warn { color: var(--yellow); }
-  .popup-val.bad { color: var(--red); }
-  .popup-val.info { color: var(--cyan); }
-  .popup-cta { display: block; text-align: center; background: var(--green); color: var(--bg); font-weight: 700; font-size: 12px; padding: 8px; border-radius: 6px; margin-top: 10px; text-decoration: none; cursor: pointer; }
-  .popup-tag { display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 3px; margin-top: 6px; font-weight: 700; }
-  .tag-open { background: rgba(0,255,136,0.2); color: var(--green); }
-  .tag-claimed { background: rgba(255,215,0,0.2); color: var(--yellow); }
-  .tag-competitor { background: rgba(255,51,102,0.2); color: var(--red); }
+/* ═══ SOCIAL SCREEN ═══ */
+.social-layout{flex:1;padding:16px;overflow-y:auto}
+.social-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.social-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.social-card .preview{background:var(--surface2);padding:16px;min-height:120px}
+.social-card .preview .platform{font-size:10px;font-weight:700;color:var(--cyan);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.social-card .preview .text{font-size:13px;color:var(--text);line-height:1.5}
+.social-card .bar{padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border)}
+.social-card .bar .status{font-size:11px;font-weight:600}
+.social-card .bar button{background:var(--green);color:var(--bg);border:none;padding:6px 14px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer}
 
-  /* Token input */
-  .token-bar { padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
-  .token-bar input { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--white); font-size: 12px; }
-  .token-bar button { background: var(--green); color: var(--bg); border: none; border-radius: 6px; padding: 8px 16px; font-weight: 700; font-size: 12px; cursor: pointer; }
+/* ═══ TRAINING SCREEN ═══ */
+.training-layout{flex:1;padding:16px;overflow-y:auto}
+.training-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px}
+.training-card h3{font-size:14px;font-weight:700;color:var(--white);margin-bottom:4px}
+.training-card .desc{font-size:12px;color:var(--muted);margin-bottom:10px}
+.progress-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.progress-bar .fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--green),var(--cyan))}
 
-  /* Legend */
-  .legend { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 0; }
-  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
-  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
-
-  /* Stats bar */
-  .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-  .stat-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
-  .stat-num { font-size: 20px; font-weight: 800; color: var(--green); }
-  .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
-
-  /* Search */
-  .search-box { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; color: var(--white); font-size: 13px; margin-bottom: 14px; }
-  .search-box::placeholder { color: var(--muted); }
-
-  @media (max-width: 768px) {
-    body { flex-direction: column; }
-    .sidebar { width: 100%; height: 40vh; }
-    #map { height: 60vh; }
-  }
+/* Mobile */
+@media(max-width:768px){
+  .map-sidebar{display:none}
+  .nav-tabs{overflow-x:auto}
+  .kanban-col{min-width:85vw}
+  .topnav .logo small{display:none}
+}
 </style>
 </head>
 <body>
 
-<div class="sidebar">
-  <div class="sidebar-header">
-    <div class="logo">GSD <span>Territory Intelligence</span></div>
-    <div class="logo-sub">Interactive Mapping System</div>
+<!-- TOP NAV -->
+<div class="topnav">
+  <div class="logo">Alka <span>4</span> Life <small>by DatosMaestros</small></div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showScreen('territory')">Territory Map</div>
+    <div class="nav-tab" onclick="showScreen('canvass')">Canvass Mode</div>
+    <div class="nav-tab" onclick="showScreen('crm')">CRM <span class="badge" id="leadCount">24</span></div>
+    <div class="nav-tab" onclick="showScreen('journeys')">Journeys</div>
+    <div class="nav-tab" onclick="showScreen('social')">Social</div>
+    <div class="nav-tab" onclick="showScreen('training')">Training</div>
   </div>
+  <div class="gps-status"><div class="gps-dot"></div> GPS Active</div>
+</div>
 
-  <div class="token-bar">
-    <input type="text" id="tokenInput" placeholder="Mapbox token (pk.ey...)" />
-    <button onclick="initMap()">Load Map</button>
-  </div>
+<!-- MAIN CONTENT -->
+<div class="main">
 
-  <div class="sidebar-content">
-    <!-- Stats -->
-    <div class="stats-bar">
-      <div class="stat-card"><div class="stat-num" id="statCities">0</div><div class="stat-label">Cities</div></div>
-      <div class="stat-card"><div class="stat-num" id="statDealers">0</div><div class="stat-label">Dealers</div></div>
-      <div class="stat-card"><div class="stat-num" id="statOpen">0</div><div class="stat-label">Open Zones</div></div>
-    </div>
-
-    <input type="text" class="search-box" id="searchBox" placeholder="Search city, ZIP, or dealer..." oninput="filterResults(this.value)">
-
-    <!-- Layers Panel -->
-    <div class="panel">
-      <div class="panel-header" onclick="togglePanel(this)">
-        <h3>Map Layers</h3><span class="arrow">▼</span>
+  <!-- ═══ TERRITORY MAP ═══ -->
+  <div class="screen active" id="screen-territory">
+    <div class="map-container"><div id="map"></div></div>
+    <div class="map-sidebar">
+      <div class="stats-grid" style="padding-top:14px">
+        <div class="stat-box"><div class="n" id="sHotspots">7</div><div class="l">Hot Spots</div></div>
+        <div class="stat-box"><div class="n" id="sDealers">4</div><div class="l">Dealers</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--cyan)">90%</div><div class="l">Match Rate</div></div>
+        <div class="stat-box"><div class="n" style="color:var(--yellow)">3</div><div class="l">New Movers</div></div>
       </div>
-      <div class="panel-body" id="layersPanel">
-        <label class="layer-toggle"><input type="checkbox" id="layerDealers" checked onchange="toggleLayer('dealers')"><span class="layer-label">Dealer Territories</span><span class="layer-badge badge-green">Live</span></label>
-        <label class="layer-toggle"><input type="checkbox" id="layerWaterQuality" checked onchange="toggleLayer('waterQuality')"><span class="layer-label">Water Quality (Hardness)</span><span class="layer-badge badge-cyan">Data</span></label>
-        <label class="layer-toggle"><input type="checkbox" id="layerLatino" checked onchange="toggleLayer('latino')"><span class="layer-label">Latino Homeowner %</span><span class="layer-badge badge-yellow">Census</span></label>
-        <label class="layer-toggle"><input type="checkbox" id="layerCompetitors" onchange="toggleLayer('competitors')"><span class="layer-label">Competitor Gaps</span><span class="layer-badge badge-red">Intel</span></label>
-        <label class="layer-toggle"><input type="checkbox" id="layerCanvass" onchange="toggleLayer('canvass')"><span class="layer-label">Canvassing Zones</span><span class="layer-badge badge-green">Plan</span></label>
-        <div class="legend">
-          <div class="legend-item"><div class="legend-dot" style="background:#00FF88"></div> Open territory</div>
-          <div class="legend-item"><div class="legend-dot" style="background:#FFD700"></div> Claimed dealer</div>
-          <div class="legend-item"><div class="legend-dot" style="background:#FF3366"></div> Competitor zone</div>
-          <div class="legend-item"><div class="legend-dot" style="background:#00BFFF"></div> Hard water area</div>
+
+      <h3>Data Layers</h3>
+      <div class="layer-row"><input type="checkbox" id="lDealers" checked onchange="toggleMapLayer('dealers')"><div class="layer-dot" style="background:var(--green)"></div><label for="lDealers">Dealer Territories</label></div>
+      <div class="layer-row"><input type="checkbox" id="lWater" checked onchange="toggleMapLayer('water')"><div class="layer-dot" style="background:var(--cyan)"></div><label for="lWater">Water Quality</label></div>
+      <div class="layer-row"><input type="checkbox" id="lLatino" checked onchange="toggleMapLayer('latino')"><div class="layer-dot" style="background:var(--yellow)"></div><label for="lLatino">Latino Homeowner %</label></div>
+      <div class="layer-row"><input type="checkbox" id="lMovers" checked onchange="toggleMapLayer('movers')"><div class="layer-dot" style="background:var(--red)"></div><label for="lMovers">New Movers</label></div>
+      <div class="layer-row"><input type="checkbox" id="lSkip" onchange="toggleMapLayer('skip')"><div class="layer-dot" style="background:var(--purple)"></div><label for="lSkip">Skip Trace Data</label></div>
+      <div class="layer-row"><input type="checkbox" id="lCompetitors" onchange="toggleMapLayer('comp')"><div class="layer-dot" style="background:var(--red)"></div><label for="lCompetitors">Competitor Locations</label></div>
+
+      <h3>Hot Spots — Orlando Metro</h3>
+      <div id="hotspotList"></div>
+
+      <h3 style="margin-top:8px">New Movers (Auto-Postcard)</h3>
+      <div id="moverList"></div>
+    </div>
+  </div>
+
+  <!-- ═══ CANVASS MODE ═══ -->
+  <div class="screen" id="screen-canvass">
+    <div class="canvass-layout">
+      <div id="canvassMap"></div>
+      <div class="canvass-bar">
+        <button class="canvass-btn primary" id="btnStartCanvass" onclick="toggleCanvass()">Start Canvassing</button>
+        <button class="canvass-btn ghost" onclick="addDoorPin()">+ Drop Pin</button>
+        <button class="canvass-btn ghost" onclick="skipTrace()">Skip Trace</button>
+        <div class="canvass-stats">
+          <div class="canvass-stat"><div class="v" id="cDoors">0</div><div class="k">Doors</div></div>
+          <div class="canvass-stat"><div class="v" id="cInterested">0</div><div class="k">Interested</div></div>
+          <div class="canvass-stat"><div class="v" id="cAppts">0</div><div class="k">Appts</div></div>
+          <div class="canvass-stat"><div class="v" id="cTime">00:00</div><div class="k">Time</div></div>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- Dealers Panel -->
-    <div class="panel">
-      <div class="panel-header" onclick="togglePanel(this)">
-        <h3>Active Dealers</h3><span class="arrow">▼</span>
-      </div>
-      <div class="panel-body" id="dealersPanel"></div>
-    </div>
+  <!-- ═══ CRM KANBAN ═══ -->
+  <div class="screen" id="screen-crm">
+    <div class="kanban" id="kanban"></div>
+  </div>
 
-    <!-- Week Planner Panel -->
-    <div class="panel">
-      <div class="panel-header" onclick="togglePanel(this)">
-        <h3>This Week's Plan</h3><span class="arrow">▼</span>
+  <!-- ═══ JOURNEYS ═══ -->
+  <div class="screen" id="screen-journeys">
+    <div class="journeys-layout">
+      <div class="journey-header">
+        <h2>Active Journeys</h2>
+        <button class="canvass-btn primary" style="font-size:12px;padding:8px 16px">+ New Journey</button>
       </div>
-      <div class="panel-body" id="weekPanel"></div>
-    </div>
-
-    <!-- City Details (shows on click) -->
-    <div class="panel" id="cityDetailPanel" style="display:none">
-      <div class="panel-header" onclick="togglePanel(this)">
-        <h3>City Intelligence</h3><span class="arrow">▼</span>
-      </div>
-      <div class="panel-body" id="cityDetail"></div>
+      <div class="journey-grid" id="journeyGrid"></div>
     </div>
   </div>
+
+  <!-- ═══ SOCIAL MEDIA ═══ -->
+  <div class="screen" id="screen-social">
+    <div class="social-layout">
+      <div class="journey-header">
+        <h2>Social Media Queue</h2>
+        <button class="canvass-btn primary" style="font-size:12px;padding:8px 16px">AI Generate Post</button>
+      </div>
+      <div class="social-grid" id="socialGrid"></div>
+    </div>
+  </div>
+
+  <!-- ═══ TRAINING ═══ -->
+  <div class="screen" id="screen-training">
+    <div class="training-layout">
+      <div class="journey-header">
+        <h2>Training & Certification</h2>
+        <span style="font-size:13px;color:var(--yellow);font-weight:700">Level: Silver</span>
+      </div>
+      <div id="trainingList"></div>
+    </div>
+  </div>
+
 </div>
 
-<div id="map"></div>
-
 <script>
-// ═══════════════════════════════════════════════════════════
-// DATA: Dealers, Cities, Water Quality, Latino %
-// ═══════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════
+
+const HOTSPOTS = [
+  {zip:"32703",city:"Apopka",state:"FL",score:83.4,hispanic:38,owner:62,hardness:"Very Hard",violations:3,income:52000,lat:28.6934,lng:-81.5322},
+  {zip:"34741",city:"Kissimmee",state:"FL",score:79.6,hispanic:58,owner:52,hardness:"Hard",violations:2,income:42000,lat:28.2920,lng:-81.4076},
+  {zip:"32809",city:"Orlando",state:"FL",score:79.5,hispanic:35,owner:55,hardness:"Very Hard",violations:3,income:48000,lat:28.4683,lng:-81.3868},
+  {zip:"34761",city:"Ocoee",state:"FL",score:79.2,hispanic:42,owner:68,hardness:"Very Hard",violations:2,income:62000,lat:28.5692,lng:-81.5440},
+  {zip:"32812",city:"Orlando Conway",state:"FL",score:67.4,hispanic:20,owner:58,hardness:"Hard",violations:2,income:50000,lat:28.4891,lng:-81.3340},
+  {zip:"32803",city:"Orlando",state:"FL",score:65.6,hispanic:22,owner:48,hardness:"Hard",violations:2,income:55000,lat:28.5618,lng:-81.3615},
+  {zip:"32806",city:"Orlando SoDo",state:"FL",score:64.5,hispanic:30,owner:45,hardness:"Hard",violations:1,income:46000,lat:28.5116,lng:-81.3745},
+];
 
 const DEALERS = [
-  { id: "primewater-fl", name: "PrimeWater", region: "Florida", state: "FL", lat: 26.1885, lng: -80.1715, radius: 250, phone: "(754) 732-0326", website: "getprimewater.com", active: true, color: "#00FF88" },
-  { id: "aqua-world-in", name: "Aqua World Systems", region: "Michiana", state: "IN", lat: 41.6834, lng: -85.9767, radius: 80, phone: "(574) 498-8439", website: "aquaworldsystems.com", active: true, color: "#00BFFF" },
-  { id: "cwt-utah", name: "CWT Utah Team", region: "Utah", state: "UT", lat: 40.7608, lng: -111.8910, radius: 100, phone: "", website: "", active: true, color: "#7C3AED" },
-  { id: "totally-pure-fl", name: "Totally Pure H2O", region: "Orlando, FL", state: "FL", lat: 28.5383, lng: -81.3792, radius: 60, phone: "(321) 355-1437", website: "totallypureh20.com", active: false, color: "#FFD700" },
-  { id: "aquasilver-nc", name: "Aquasilver", region: "Charlotte, NC", state: "NC", lat: 35.2271, lng: -80.8431, radius: 60, phone: "(888) 609-1158", website: "aquasilverwater.com", active: false, color: "#FFD700" },
+  {name:"Totally Pure H2O",lat:28.5383,lng:-81.3792,radius:60,color:"#00FF88",active:true,phone:"(321) 355-1437"},
+  {name:"PrimeWater",lat:26.1885,lng:-80.1715,radius:250,color:"#00BFFF",active:true,phone:"(754) 732-0326"},
+  {name:"Aquasilver",lat:35.2271,lng:-80.8431,radius:60,color:"#FFD700",active:false,phone:"(888) 609-1158"},
 ];
 
-const CITIES = [
-  // Florida
-  { name: "Miami", state: "FL", lat: 25.7617, lng: -80.1918, pop: "467K", hispanic: 72, hardness: "Hard", tds: 350, contaminants: ["Trihalomethanes", "Lead", "Chlorine"], epaViolations: 2, status: "claimed", dealer: "PrimeWater" },
-  { name: "Orlando", state: "FL", lat: 28.5383, lng: -81.3792, pop: "309K", hispanic: 35, hardness: "Very Hard", tds: 420, contaminants: ["Hardness", "Chlorine", "Sulfur"], epaViolations: 1, status: "claimed", dealer: "Totally Pure H2O" },
-  { name: "Tampa", state: "FL", lat: 27.9506, lng: -82.4572, pop: "399K", hispanic: 28, hardness: "Hard", tds: 310, contaminants: ["Trihalomethanes", "PFAS"], epaViolations: 3, status: "open" },
-  { name: "Jacksonville", state: "FL", lat: 30.3322, lng: -81.6557, pop: "950K", hispanic: 10, hardness: "Moderate", tds: 220, contaminants: ["Lead", "Chlorine"], epaViolations: 1, status: "open" },
-  { name: "West Palm Beach", state: "FL", lat: 26.7153, lng: -80.0534, pop: "117K", hispanic: 22, hardness: "Hard", tds: 380, contaminants: ["Hardness", "PFAS", "Chloramine"], epaViolations: 2, status: "open" },
-  { name: "Pensacola", state: "FL", lat: 30.4213, lng: -87.2169, pop: "54K", hispanic: 8, hardness: "Moderate", tds: 180, contaminants: ["Chlorine"], epaViolations: 0, status: "open" },
-  { name: "Fort Lauderdale", state: "FL", lat: 26.1224, lng: -80.1373, pop: "183K", hispanic: 18, hardness: "Hard", tds: 340, contaminants: ["Trihalomethanes", "Chlorine"], epaViolations: 1, status: "claimed", dealer: "PrimeWater" },
-  // Georgia
-  { name: "Atlanta", state: "GA", lat: 33.7490, lng: -84.3880, pop: "499K", hispanic: 12, hardness: "Soft", tds: 120, contaminants: ["Lead", "Chloramine"], epaViolations: 1, status: "open" },
-  { name: "Alpharetta", state: "GA", lat: 34.0754, lng: -84.2941, pop: "67K", hispanic: 14, hardness: "Soft", tds: 110, contaminants: ["Chloramine"], epaViolations: 0, status: "open" },
-  // North Carolina
-  { name: "Charlotte", state: "NC", lat: 35.2271, lng: -80.8431, pop: "880K", hispanic: 16, hardness: "Moderate", tds: 180, contaminants: ["Lead", "Chromium-6"], epaViolations: 2, status: "claimed", dealer: "Aquasilver" },
-  { name: "Raleigh", state: "NC", lat: 35.7796, lng: -78.6382, pop: "474K", hispanic: 12, hardness: "Soft", tds: 100, contaminants: ["Chloramine", "PFAS"], epaViolations: 1, status: "open" },
-  { name: "Winston-Salem", state: "NC", lat: 36.0999, lng: -80.2442, pop: "250K", hispanic: 15, hardness: "Moderate", tds: 160, contaminants: ["Lead", "Chlorine"], epaViolations: 1, status: "open" },
-  // Virginia
-  { name: "Virginia Beach", state: "VA", lat: 36.8529, lng: -75.9780, pop: "460K", hispanic: 9, hardness: "Moderate", tds: 200, contaminants: ["Chloramine", "Lead"], epaViolations: 1, status: "open" },
-  { name: "Richmond", state: "VA", lat: 37.5407, lng: -77.4360, pop: "227K", hispanic: 7, hardness: "Soft", tds: 90, contaminants: ["Lead"], epaViolations: 0, status: "open" },
-  // New York
-  { name: "Valley Stream", state: "NY", lat: 40.6643, lng: -73.7084, pop: "37K", hispanic: 25, hardness: "Moderate", tds: 170, contaminants: ["Chloramine", "Lead", "PFAS"], epaViolations: 2, status: "open" },
-  { name: "Middletown", state: "NY", lat: 41.4459, lng: -74.4229, pop: "29K", hispanic: 38, hardness: "Hard", tds: 280, contaminants: ["Hardness", "Iron", "Manganese"], epaViolations: 1, status: "open" },
-  // Indiana
-  { name: "Elkhart", state: "IN", lat: 41.6820, lng: -85.9767, pop: "54K", hispanic: 28, hardness: "Very Hard", tds: 480, contaminants: ["Hardness", "Iron", "Nitrate"], epaViolations: 3, status: "claimed", dealer: "Aqua World Systems" },
-  { name: "South Bend", state: "IN", lat: 41.6764, lng: -86.2520, pop: "103K", hispanic: 16, hardness: "Very Hard", tds: 440, contaminants: ["Lead", "Hardness", "PFAS"], epaViolations: 4, status: "claimed", dealer: "Aqua World Systems" },
-  // Texas (for reference / expansion)
-  { name: "Houston", state: "TX", lat: 29.7604, lng: -95.3698, pop: "2.3M", hispanic: 45, hardness: "Hard", tds: 310, contaminants: ["Chloramine", "Lead", "Haloacetic Acids"], epaViolations: 3, status: "open" },
-  { name: "San Antonio", state: "TX", lat: 29.4241, lng: -98.4936, pop: "1.5M", hispanic: 64, hardness: "Very Hard", tds: 520, contaminants: ["Hardness", "TDS", "Arsenic"], epaViolations: 2, status: "open" },
-  { name: "Dallas", state: "TX", lat: 32.7767, lng: -96.7970, pop: "1.3M", hispanic: 42, hardness: "Hard", tds: 350, contaminants: ["Trihalomethanes", "Lead"], epaViolations: 2, status: "open" },
-  // Delaware / Mid-Atlantic
-  { name: "Newark", state: "DE", lat: 39.6837, lng: -75.7497, pop: "33K", hispanic: 12, hardness: "Moderate", tds: 190, contaminants: ["PFAS", "Chloramine"], epaViolations: 1, status: "open" },
-  // Utah
-  { name: "Salt Lake City", state: "UT", lat: 40.7608, lng: -111.8910, pop: "200K", hispanic: 22, hardness: "Hard", tds: 350, contaminants: ["Hardness", "TDS", "Arsenic"], epaViolations: 1, status: "claimed", dealer: "CWT Utah Team" },
-  { name: "St. George", state: "UT", lat: 37.0965, lng: -113.5684, pop: "98K", hispanic: 14, hardness: "Very Hard", tds: 600, contaminants: ["Hardness", "TDS", "Iron"], epaViolations: 2, status: "open" },
+const MOVERS = [
+  {name:"Maria Rodriguez",address:"1234 Pine St, Orlando FL 32809",phone:"+14075551234",lang:"ES",lat:28.4701,lng:-81.3850,date:"Dec 1"},
+  {name:"Carlos Hernandez",address:"5678 Oak Ave, Orlando FL 32803",phone:"+14075552345",lang:"ES",lat:28.5590,lng:-81.3650,date:"Nov 28"},
+  {name:"Ana Garcia-Lopez",address:"9012 Elm Dr, Kissimmee FL 34741",phone:"pending skip trace",lang:"ES",lat:28.2950,lng:-81.4100,date:"Nov 25"},
 ];
 
-// Week planner data (simulated — in production this comes from the CRM)
-const WEEK_PLAN = [
-  { day: "Mon", zones: "Miami Beach 33139, Doral 33178", doors: 25, appts: 6 },
-  { day: "Tue", zones: "Hialeah 33012, Miami Lakes 33016", doors: 30, appts: 8 },
-  { day: "Wed", zones: "Orlando 32809, Kissimmee 34741", doors: 20, appts: 5 },
-  { day: "Thu", zones: "Tampa 33602, Brandon 33511", doors: 28, appts: 7 },
-  { day: "Fri", zones: "West Palm Beach 33401, Boynton 33435", doors: 22, appts: 5 },
+const LEADS = [
+  {name:"Maria Rodriguez",addr:"1234 Pine St, Orlando",phone:"+14075551234",stage:"new",lang:"ES",score:87,step:0,source:"New Mover"},
+  {name:"Carlos Hernandez",addr:"5678 Oak Ave, Orlando",phone:"+14075552345",stage:"contacted",lang:"ES",score:82,step:3,source:"Door Knock"},
+  {name:"Robert Johnson",addr:"3456 Maple Ln, Orlando",phone:"+14075554567",stage:"test_scheduled",lang:"EN",score:65,step:5,source:"Web Form"},
+  {name:"Jose Santos",addr:"7890 Cedar Ct, Ocoee",phone:"+14075555678",stage:"test_results",lang:"ES",score:91,step:7,source:"QR Scan"},
+  {name:"Patricia Nguyen",addr:"2345 Birch Rd, Winter Park",phone:"+14075556789",stage:"quote_sent",lang:"EN",score:58,step:9,source:"Referral"},
+  {name:"Miguel Ramirez",addr:"6789 Willow Way, Apopka",phone:"+14075557890",stage:"follow_up",lang:"ES",score:76,step:11,source:"Door Knock"},
+  {name:"Susan Miller",addr:"1357 Spruce Blvd, Orlando",phone:"+14075558901",stage:"appointment",lang:"EN",score:70,step:14,source:"Postcard"},
+  {name:"Juan Morales",addr:"2468 Cypress Ave, Clermont",phone:"+14075559012",stage:"install_scheduled",lang:"ES",score:94,step:18,source:"Door Knock"},
+  {name:"Elena Petrova",addr:"3579 Palm Dr, Orlando",phone:"+14075550123",stage:"install_complete",lang:"EN",score:88,step:22,source:"Web Form"},
+  {name:"David Torres",addr:"4680 Magnolia St, Kissimmee",phone:"+14075553333",stage:"contacted",lang:"ES",score:79,step:2,source:"Test Tube"},
+  {name:"Sarah Williams",addr:"1111 Oak Hill Dr, Ocoee",phone:"+14075554444",stage:"new",lang:"EN",score:62,step:0,source:"Facebook Ad"},
+  {name:"Luis Mendoza",addr:"2222 Lake View Ct, Apopka",phone:"+14075555555",stage:"test_scheduled",lang:"ES",score:85,step:6,source:"Door Knock"},
 ];
 
-let map, activePopup;
-const layerVisibility = { dealers: true, waterQuality: true, latino: true, competitors: false, canvass: false };
+const STAGES = [
+  {id:"new",name:"New Leads",color:"var(--cyan)"},
+  {id:"contacted",name:"Contacted",color:"var(--purple)"},
+  {id:"test_scheduled",name:"Test Scheduled",color:"var(--yellow)"},
+  {id:"test_results",name:"Test Results",color:"var(--cyan)"},
+  {id:"quote_sent",name:"Quote Sent",color:"var(--yellow)"},
+  {id:"follow_up",name:"Follow-Up",color:"var(--purple)"},
+  {id:"appointment",name:"Appointment Set",color:"var(--green)"},
+  {id:"install_scheduled",name:"Install Scheduled",color:"var(--green)"},
+  {id:"install_complete",name:"Complete",color:"var(--green)"},
+];
 
-// ═══════════════════════════════════════════════════════════
-// MAP INIT
-// ═══════════════════════════════════════════════════════════
+const JOURNEYS = [
+  {name:"New Homeowner Welcome",steps:12,active:8,enrolled:45,delivered:312,opens:67,appts:12,template:"email+sms+postcard"},
+  {name:"Test Tube Follow-Up",steps:8,active:5,enrolled:28,delivered:156,opens:72,appts:8,template:"email+sms+whatsapp"},
+  {name:"Quote Follow-Up",steps:6,active:3,enrolled:15,delivered:67,opens:58,appts:5,template:"email+sms"},
+  {name:"Post-Install Nurture",steps:12,active:9,enrolled:33,delivered:280,opens:45,appts:0,template:"email"},
+  {name:"Referral Request",steps:4,active:2,enrolled:22,delivered:68,opens:52,appts:3,template:"sms+email"},
+  {name:"Seasonal Water Alert",steps:4,active:1,enrolled:120,delivered:120,opens:38,appts:7,template:"sms+email+social"},
+];
 
-function initMap() {
-  const token = document.getElementById('tokenInput').value.trim();
-  if (!token) { alert('Enter a Mapbox token'); return; }
+const SOCIAL_POSTS = [
+  {platform:"Facebook",text:"Did you know Orlando water has 3 EPA violations? Hard water damages your pipes, appliances, and skin. Free water test for homeowners in 32809 — tap the link in bio. #WaterQuality #Orlando #CleanWater",status:"scheduled",time:"Today 2:00 PM"},
+  {platform:"Instagram",text:"Before vs After: This Orlando family's water went from 420 TDS to 12 TDS after installing a QMP whole-house system. The difference is in every glass, every shower, every load of laundry. DM 'TEST' for a free water analysis.",status:"draft",time:"Tomorrow 10:00 AM"},
+  {platform:"TikTok",text:"POV: You just found out your 'clean' tap water has trihalomethanes, chlorine, and lead above health guidelines. This is why we test EVERY home before recommending anything. Free test: link in bio",status:"draft",time:"Tomorrow 3:00 PM"},
+  {platform:"Facebook",text:"Attencion vecinos de Kissimmee! El agua de su zona tiene dureza MUY ALTA (380 TDS). Ofrecemos pruebas de agua GRATIS para propietarios. Llame o envie mensaje: (321) 355-1437. Hablamos espanol!",status:"scheduled",time:"Today 6:00 PM"},
+  {platform:"YouTube Short",text:"[Script] 60-sec branded video: 'Orlando Water Quality Report 2027' — show EPA data, hardness map, before/after TDS readings. CTA: Free test at communitywatertest.org",status:"script",time:"This week"},
+];
 
-  mapboxgl.accessToken = token;
-  map = new mapboxgl.Map({
-    container: 'map',
-    style: 'mapbox://styles/mapbox/dark-v11',
-    center: [-83.5, 32.5],
-    zoom: 4.5,
-    pitch: 20,
-  });
+const TRAINING = [
+  {name:"Onboarding: Territory Setup",desc:"Claim your territory, understand the map layers, set up your profile.",progress:100,type:"Onboarding"},
+  {name:"Canvassing Fundamentals",desc:"GPS tracking, door status codes, optimal route planning.",progress:85,type:"Onboarding"},
+  {name:"Objection Handling: 'Too Expensive'",desc:"AI roleplay — practice responding when homeowners say the system costs too much.",progress:60,type:"Roleplay"},
+  {name:"Objection Handling: 'My Water Is Fine'",desc:"AI roleplay — show why 'fine' water often has hidden contaminants.",progress:30,type:"Roleplay"},
+  {name:"The Bilingual Advantage",desc:"How to leverage EN/ES outreach to reach 15-30% more homeowners.",progress:45,type:"Strategy"},
+  {name:"Test Tube Protocol",desc:"How to explain water testing, distribute kits, and follow up on results.",progress:0,type:"Product"},
+  {name:"QMP Product Catalog",desc:"System recommendations by water quality profile. Which system for which problem.",progress:20,type:"Product"},
+  {name:"Certification Exam: Silver → Gold",desc:"Complete all modules + 25 installs + 5 referrals to earn Gold status.",progress:0,type:"Certification"},
+];
 
-  map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+// ═══════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════
 
-  map.on('load', () => {
-    addDealerTerritories();
-    addCityMarkers();
-    renderSidebar();
-  });
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(`screen-${name}`).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'canvass' && !canvassMapInit) initCanvassMap();
 }
 
-// ═══════════════════════════════════════════════════════════
-// DEALER TERRITORY CIRCLES
-// ═══════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════
+// TERRITORY MAP
+// ═══════════════════════════════════════════════════
 
-function addDealerTerritories() {
+let map, mapLayers = {};
+
+function initMap() {
+  map = L.map('map',{zoomControl:false}).setView([28.5,-81.4],10);
+  L.control.zoom({position:'topright'}).addTo(map);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+    attribution:'&copy; CARTO',maxZoom:19
+  }).addTo(map);
+
+  // Dealer territory circles
+  mapLayers.dealers = L.layerGroup();
   DEALERS.forEach(d => {
-    const circle = turf.circle([d.lng, d.lat], d.radius, { steps: 64, units: 'miles' });
-
-    map.addSource(`dealer-${d.id}`, { type: 'geojson', data: circle });
-
-    // Fill
-    map.addLayer({
-      id: `dealer-fill-${d.id}`,
-      type: 'fill',
-      source: `dealer-${d.id}`,
-      paint: {
-        'fill-color': d.color,
-        'fill-opacity': d.active ? 0.08 : 0.04,
-      }
+    const circle = L.circle([d.lat,d.lng],{
+      radius:d.radius*1609.34, color:d.color, fillColor:d.color,
+      fillOpacity:d.active?.06:.03, weight:d.active?2:1,
+      dashArray:d.active?null:'8,8'
     });
+    circle.bindPopup(`<b>${d.name}</b><br>${d.active?'ACTIVE':'Prospect'}<br>${d.phone||''}`);
+    circle.addTo(mapLayers.dealers);
+  });
+  mapLayers.dealers.addTo(map);
 
-    // Border
-    map.addLayer({
-      id: `dealer-border-${d.id}`,
-      type: 'line',
-      source: `dealer-${d.id}`,
-      paint: {
-        'line-color': d.color,
-        'line-width': d.active ? 2 : 1,
-        'line-dasharray': d.active ? [1] : [4, 4],
-        'line-opacity': d.active ? 0.7 : 0.4,
-      }
+  // Hot spots
+  mapLayers.water = L.layerGroup();
+  HOTSPOTS.forEach(h => {
+    const color = h.hardness==='Very Hard'?'#FF3366':h.hardness==='Hard'?'#FF9800':'#FFD700';
+    const marker = L.circleMarker([h.lat,h.lng],{
+      radius:12+h.score/10, color, fillColor:color, fillOpacity:.25, weight:2
     });
-
-    // Label
-    map.addSource(`dealer-label-${d.id}`, {
-      type: 'geojson',
-      data: { type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] }, properties: { name: d.name, region: d.region } }
-    });
-    map.addLayer({
-      id: `dealer-label-${d.id}`,
-      type: 'symbol',
-      source: `dealer-label-${d.id}`,
-      layout: {
-        'text-field': ['get', 'name'],
-        'text-size': 13,
-        'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'],
-        'text-offset': [0, -1.5],
-        'text-allow-overlap': true,
-      },
-      paint: {
-        'text-color': d.color,
-        'text-halo-color': '#0a0a0a',
-        'text-halo-width': 2,
-      }
-    });
-  });
-}
-
-// ═══════════════════════════════════════════════════════════
-// CITY MARKERS (Water Quality + Latino % + Status)
-// ═══════════════════════════════════════════════════════════
-
-function addCityMarkers() {
-  const geojson = {
-    type: 'FeatureCollection',
-    features: CITIES.map(c => ({
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [c.lng, c.lat] },
-      properties: { ...c }
-    }))
-  };
-
-  map.addSource('cities', { type: 'geojson', data: geojson });
-
-  // Water quality halo (outer ring — color by hardness)
-  map.addLayer({
-    id: 'city-water-halo',
-    type: 'circle',
-    source: 'cities',
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 14, 8, 28],
-      'circle-color': ['match', ['get', 'hardness'],
-        'Very Hard', '#FF3366',
-        'Hard', '#FF9800',
-        'Moderate', '#FFD700',
-        'Soft', '#00FF88',
-        '#666'
-      ],
-      'circle-opacity': 0.2,
-      'circle-stroke-width': 0,
-    }
-  });
-
-  // Latino % ring (middle ring — size by hispanic %)
-  map.addLayer({
-    id: 'city-latino-ring',
-    type: 'circle',
-    source: 'cities',
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['get', 'hispanic'], 0, 4, 20, 10, 50, 18, 75, 24],
-      'circle-color': '#FFD700',
-      'circle-opacity': 0.3,
-      'circle-stroke-width': 1,
-      'circle-stroke-color': '#FFD700',
-      'circle-stroke-opacity': 0.5,
-    }
-  });
-
-  // Core dot (color by territory status)
-  map.addLayer({
-    id: 'city-dots',
-    type: 'circle',
-    source: 'cities',
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 5, 8, 10],
-      'circle-color': ['match', ['get', 'status'],
-        'claimed', '#00FF88',
-        'competitor', '#FF3366',
-        'open', '#00BFFF',
-        '#666'
-      ],
-      'circle-stroke-width': 2,
-      'circle-stroke-color': '#0a0a0a',
-    }
-  });
-
-  // City labels
-  map.addLayer({
-    id: 'city-labels',
-    type: 'symbol',
-    source: 'cities',
-    layout: {
-      'text-field': ['concat', ['get', 'name'], ', ', ['get', 'state']],
-      'text-size': 11,
-      'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
-      'text-offset': [0, 1.8],
-      'text-allow-overlap': false,
-    },
-    paint: {
-      'text-color': '#9ca3af',
-      'text-halo-color': '#0a0a0a',
-      'text-halo-width': 1,
-    }
-  });
-
-  // Click handler
-  map.on('click', 'city-dots', (e) => {
-    const props = e.features[0].properties;
-    const contaminants = typeof props.contaminants === 'string' ? JSON.parse(props.contaminants) : props.contaminants;
-
-    const statusTag = props.status === 'claimed'
-      ? `<span class="popup-tag tag-claimed">Claimed — ${props.dealer}</span>`
-      : props.status === 'competitor'
-      ? `<span class="popup-tag tag-competitor">Competitor Territory</span>`
-      : `<span class="popup-tag tag-open">OPEN — No Dealer</span>`;
-
-    const html = `
-      <div class="popup-title">${props.name}, ${props.state}</div>
-      ${statusTag}
-      <div style="margin-top:10px">
-        <div class="popup-row"><span class="popup-label">Population</span><span class="popup-val info">${props.pop}</span></div>
-        <div class="popup-row"><span class="popup-label">Latino Homeowners</span><span class="popup-val ${props.hispanic >= 30 ? 'good' : props.hispanic >= 15 ? 'warn' : ''}">${props.hispanic}%</span></div>
-        <div class="popup-row"><span class="popup-label">Water Hardness</span><span class="popup-val ${props.hardness === 'Very Hard' || props.hardness === 'Hard' ? 'bad' : 'warn'}">${props.hardness} (${props.tds} TDS)</span></div>
-        <div class="popup-row"><span class="popup-label">EPA Violations</span><span class="popup-val ${props.epaViolations >= 2 ? 'bad' : props.epaViolations >= 1 ? 'warn' : 'good'}">${props.epaViolations}</span></div>
-        <div class="popup-row"><span class="popup-label">Contaminants</span><span class="popup-val">${contaminants.join(', ')}</span></div>
+    marker.bindPopup(`
+      <div style="min-width:200px">
+        <b>${h.city}, FL ${h.zip}</b><br>
+        <b style="color:${color}">Score: ${h.score}/100</b><br>
+        Hispanic: ${h.hispanic}% | Owners: ${h.owner}%<br>
+        Water: ${h.hardness} | Violations: ${h.violations}<br>
+        Income: $${h.income.toLocaleString()}<br>
+        <button onclick="alert('Canvass route generated for ${h.city}!')" style="margin-top:8px;background:#00FF88;color:#000;border:none;padding:6px 12px;border-radius:4px;font-weight:700;cursor:pointer;width:100%">Generate Canvass Route</button>
       </div>
-      ${props.status === 'open' ? '<div class="popup-cta" onclick="claimTerritory(\'' + props.name + '\')">Claim This Territory</div>' : ''}
-    `;
-
-    if (activePopup) activePopup.remove();
-    activePopup = new mapboxgl.Popup({ offset: 15 }).setLngLat(e.lngLat).setHTML(html).addTo(map);
-    showCityDetail(props);
+    `);
+    marker.addTo(mapLayers.water);
   });
+  mapLayers.water.addTo(map);
 
-  map.on('mouseenter', 'city-dots', () => map.getCanvas().style.cursor = 'pointer');
-  map.on('mouseleave', 'city-dots', () => map.getCanvas().style.cursor = '');
+  // Latino % layer (sized circles)
+  mapLayers.latino = L.layerGroup();
+  HOTSPOTS.forEach(h => {
+    if(h.hispanic > 15) {
+      L.circleMarker([h.lat,h.lng],{
+        radius:h.hispanic/2.5, color:'#FFD700', fillColor:'#FFD700',
+        fillOpacity:.15, weight:1
+      }).bindTooltip(`${h.city}: ${h.hispanic}% Latino`,{direction:'top'}).addTo(mapLayers.latino);
+    }
+  });
+  mapLayers.latino.addTo(map);
+
+  // New movers
+  mapLayers.movers = L.layerGroup();
+  MOVERS.forEach(m => {
+    const icon = L.divIcon({
+      html:`<div style="background:#FF3366;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:10px;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px rgba(255,51,102,.5)">NEW MOVER</div>`,
+      className:'',iconSize:[80,24],iconAnchor:[40,12]
+    });
+    L.marker([m.lat,m.lng],{icon}).bindPopup(`
+      <div style="min-width:200px">
+        <b>${m.name}</b> ${m.lang==='ES'?'<span style="color:#FFD700">ES</span>':''}<br>
+        ${m.address}<br>
+        Phone: ${m.phone}<br>
+        Moved: ${m.date}<br>
+        <b style="color:#FF3366">Postcard auto-queued</b><br>
+        <button onclick="alert('Journey started for ${m.name}!')" style="margin-top:6px;background:#00FF88;color:#000;border:none;padding:6px 12px;border-radius:4px;font-weight:700;cursor:pointer;width:100%">Start 12-Step Journey</button>
+      </div>
+    `).addTo(mapLayers.movers);
+  });
+  mapLayers.movers.addTo(map);
+
+  renderHotspotList();
+  renderMoverList();
 }
 
-// ═══════════════════════════════════════════════════════════
-// SIDEBAR RENDERING
-// ═══════════════════════════════════════════════════════════
-
-function renderSidebar() {
-  // Stats
-  document.getElementById('statCities').textContent = CITIES.length;
-  document.getElementById('statDealers').textContent = DEALERS.filter(d => d.active).length;
-  document.getElementById('statOpen').textContent = CITIES.filter(c => c.status === 'open').length;
-
-  // Dealers
-  const dp = document.getElementById('dealersPanel');
-  dp.innerHTML = DEALERS.map(d => `
-    <div class="dealer-card ${d.active ? '' : 'prospect'}" onclick="flyToDealer('${d.id}')">
-      <div class="dealer-name">${d.name} ${d.active ? '<span style="color:#00FF88;font-size:10px">● ACTIVE</span>' : '<span style="color:#FFD700;font-size:10px">● PROSPECT</span>'}</div>
-      <div class="dealer-region">${d.region} — ${d.radius} mi radius</div>
-      ${d.phone ? `<div class="dealer-stats"><div class="dealer-stat">Ph: <span class="val">${d.phone}</span></div></div>` : ''}
-    </div>
-  `).join('');
-
-  // Week planner
-  const wp = document.getElementById('weekPanel');
-  wp.innerHTML = WEEK_PLAN.map(w => `
-    <div class="week-day">
-      <div class="day-label">${w.day}</div>
-      <div class="day-zones">${w.zones}</div>
-      <div class="day-count">${w.doors}d / ${w.appts}a</div>
-    </div>
-  `).join('') + `
-    <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)">
-      Total: <span style="color:var(--green);font-weight:700">${WEEK_PLAN.reduce((s,w)=>s+w.doors,0)} doors</span> /
-      <span style="color:var(--cyan);font-weight:700">${WEEK_PLAN.reduce((s,w)=>s+w.appts,0)} appointments</span>
-    </div>
-  `;
+function toggleMapLayer(name) {
+  const layerMap = {dealers:'dealers',water:'water',latino:'latino',movers:'movers',skip:'skip',comp:'comp'};
+  const layer = mapLayers[layerMap[name]];
+  if(!layer) return;
+  if(map.hasLayer(layer)) map.removeLayer(layer); else layer.addTo(map);
 }
 
-function showCityDetail(props) {
-  const panel = document.getElementById('cityDetailPanel');
-  const detail = document.getElementById('cityDetail');
-  panel.style.display = 'block';
-
-  const opportunityScore = Math.min(100, Math.round(
-    (props.hispanic / 100 * 30) +
-    (['Very Hard','Hard'].includes(props.hardness) ? 30 : props.hardness === 'Moderate' ? 15 : 5) +
-    (props.epaViolations * 10) +
-    (props.status === 'open' ? 20 : 0)
-  ));
-
-  detail.innerHTML = `
-    <div style="font-size:16px;font-weight:700;color:var(--white);margin-bottom:10px">${props.name}, ${props.state}</div>
-    <div class="popup-row"><span class="popup-label">Opportunity Score</span><span class="popup-val ${opportunityScore >= 60 ? 'good' : opportunityScore >= 40 ? 'warn' : ''}">${opportunityScore}/100</span></div>
-    <div class="popup-row"><span class="popup-label">Latino HH %</span><span class="popup-val">${props.hispanic}%</span></div>
-    <div class="popup-row"><span class="popup-label">Hardness</span><span class="popup-val">${props.hardness} (${props.tds} TDS)</span></div>
-    <div class="popup-row"><span class="popup-label">Territory</span><span class="popup-val">${props.status === 'open' ? 'AVAILABLE' : 'Claimed by ' + (props.dealer || 'competitor')}</span></div>
-    <div style="margin-top:12px;font-size:11px;color:var(--muted)">
-      <strong style="color:var(--cyan)">Canvassing recommendation:</strong><br>
-      ${props.hispanic >= 30 ? 'HIGH PRIORITY — Send bilingual team. 30%+ Spanish-speaking households.' :
-        props.hispanic >= 15 ? 'MEDIUM — Bilingual setter recommended for follow-up calls.' :
-        'Standard English outreach. Low Spanish-speaking density.'}
-      <br><br>
-      ${['Very Hard','Hard'].includes(props.hardness) ? '<strong style="color:var(--red)">Water quality alert:</strong> Hard water creates strong demand. Lead with water test offer.' :
-        'Water quality is fair. Lead with health/taste angle.'}
-    </div>
-  `;
+function renderHotspotList() {
+  document.getElementById('hotspotList').innerHTML = HOTSPOTS.map(h => {
+    const color = h.score>=70?'var(--green)':h.score>=50?'var(--yellow)':'var(--muted)';
+    return `<div class="hotspot-card" onclick="map.flyTo([${h.lat},${h.lng}],13)">
+      <div class="city">${h.city} ${h.zip} <span style="color:${color};float:right">${h.score}</span></div>
+      <div class="meta">Hispanic: ${h.hispanic}% | ${h.hardness} | ${h.violations} violations</div>
+      <div class="score-bar"><div class="score-fill" style="width:${h.score}%;background:${color}"></div></div>
+    </div>`;
+  }).join('');
 }
 
-// ═══════════════════════════════════════════════════════════
-// INTERACTIONS
-// ═══════════════════════════════════════════════════════════
+function renderMoverList() {
+  document.getElementById('moverList').innerHTML = MOVERS.map(m =>
+    `<div class="hotspot-card" onclick="map.flyTo([${m.lat},${m.lng}],16)">
+      <div class="city">${m.name} ${m.lang==='ES'?'<span style="color:var(--yellow)">ES</span>':''}</div>
+      <div class="meta">${m.address}</div>
+      <div class="meta" style="color:var(--red)">Postcard queued — ${m.date}</div>
+    </div>`
+  ).join('');
+}
 
-function flyToDealer(id) {
-  const d = DEALERS.find(x => x.id === id);
-  if (d && map) {
-    map.flyTo({ center: [d.lng, d.lat], zoom: 7, pitch: 30, duration: 1500 });
-    document.querySelectorAll('.dealer-card').forEach(el => el.classList.remove('active'));
-    event.currentTarget.classList.add('active');
+// ═══════════════════════════════════════════════════
+// CANVASS MODE
+// ═══════════════════════════════════════════════════
+
+let canvassMap, canvassMapInit=false, isCanvassing=false, canvassTimer=null, canvassSeconds=0;
+let doorCount=0, interestedCount=0, apptCount=0, gpsTrail=[], trailLine;
+
+function initCanvassMap() {
+  canvassMap = L.map('canvassMap',{zoomControl:false}).setView([28.53,-81.38],15);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:20}).addTo(canvassMap);
+  L.control.zoom({position:'topright'}).addTo(canvassMap);
+  canvassMapInit = true;
+
+  // Try to get real GPS
+  if(navigator.geolocation) {
+    navigator.geolocation.watchPosition(pos => {
+      const ll = [pos.coords.latitude, pos.coords.longitude];
+      if(isCanvassing) {
+        gpsTrail.push(ll);
+        if(trailLine) canvassMap.removeLayer(trailLine);
+        trailLine = L.polyline(gpsTrail,{color:'#00FF88',weight:3,opacity:.7}).addTo(canvassMap);
+      }
+      canvassMap.setView(ll);
+    },{enableHighAccuracy:true,maximumAge:5000});
+  }
+
+  // Add sample door pins for the demo
+  const sampleDoors = [
+    {lat:28.531,lng:-81.382,status:'untouched',owner:'Sample Property 1'},
+    {lat:28.532,lng:-81.381,status:'untouched',owner:'Sample Property 2'},
+    {lat:28.530,lng:-81.383,status:'interested',owner:'Maria Rodriguez'},
+    {lat:28.533,lng:-81.380,status:'not_home',owner:'Sample Property 4'},
+    {lat:28.529,lng:-81.384,status:'sold',owner:'Juan Morales'},
+  ];
+  sampleDoors.forEach(d => {
+    const colors = {untouched:'#6b7280',interested:'#00FF88',not_home:'#FFD700',sold:'#00BFFF',not_interested:'#FF3366'};
+    L.circleMarker([d.lat,d.lng],{radius:8,color:colors[d.status],fillColor:colors[d.status],fillOpacity:.6,weight:2}).bindPopup(`
+      <div class="door-popup">
+        <h4>${d.owner}</h4>
+        <div class="info">Status: <b>${d.status.replace('_',' ')}</b></div>
+        <div class="actions">
+          <button style="background:#00FF88;color:#000" onclick="markDoor('interested')">Interested</button>
+          <button style="background:#FFD700;color:#000" onclick="markDoor('not_home')">Not Home</button>
+          <button style="background:#FF3366;color:#fff" onclick="markDoor('not_interested')">Not Int.</button>
+        </div>
+      </div>
+    `).addTo(canvassMap);
+  });
+}
+
+function toggleCanvass() {
+  isCanvassing = !isCanvassing;
+  const btn = document.getElementById('btnStartCanvass');
+  if(isCanvassing) {
+    btn.textContent = 'Stop Canvassing';
+    btn.className = 'canvass-btn danger';
+    gpsTrail = [];
+    canvassTimer = setInterval(() => {
+      canvassSeconds++;
+      const m = Math.floor(canvassSeconds/60), s = canvassSeconds%60;
+      document.getElementById('cTime').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    },1000);
+  } else {
+    btn.textContent = 'Start Canvassing';
+    btn.className = 'canvass-btn primary';
+    clearInterval(canvassTimer);
+    alert(`Session Complete!\nDoors: ${doorCount}\nInterested: ${interestedCount}\nAppointments: ${apptCount}\nTime: ${document.getElementById('cTime').textContent}`);
   }
 }
 
-function claimTerritory(cityName) {
-  alert(`Territory claim request for ${cityName} sent to GSD 500 BPO.\n\nAriel will contact you within 24 hours to set up your CommunityWaterTest.org profile and territory lock.\n\nCall: (516) 329-7613`);
-}
-
-function toggleLayer(layer) {
-  layerVisibility[layer] = !layerVisibility[layer];
-  if (!map) return;
-
-  const layerMap = {
-    dealers: id => id.startsWith('dealer-'),
-    waterQuality: id => id === 'city-water-halo',
-    latino: id => id === 'city-latino-ring',
-    competitors: id => false,
-    canvass: id => false,
-  };
-
-  map.getStyle().layers.forEach(l => {
-    if (layerMap[layer] && layerMap[layer](l.id)) {
-      map.setLayoutProperty(l.id, 'visibility', layerVisibility[layer] ? 'visible' : 'none');
-    }
-  });
-}
-
-function togglePanel(header) {
-  const body = header.nextElementSibling;
-  body.classList.toggle('hidden');
-  header.classList.toggle('collapsed');
-}
-
-function filterResults(query) {
-  if (!query) { renderSidebar(); return; }
-  const q = query.toLowerCase();
-  // Highlight matching cities on map
-  if (map && map.getSource('cities')) {
-    const filtered = CITIES.filter(c =>
-      c.name.toLowerCase().includes(q) ||
-      c.state.toLowerCase().includes(q) ||
-      (c.dealer && c.dealer.toLowerCase().includes(q))
-    );
-    if (filtered.length === 1) {
-      map.flyTo({ center: [filtered[0].lng, filtered[0].lat], zoom: 10, duration: 1000 });
-    }
+function addDoorPin() {
+  doorCount++;
+  document.getElementById('cDoors').textContent = doorCount;
+  if(canvassMap) {
+    const center = canvassMap.getCenter();
+    L.circleMarker([center.lat+Math.random()*.002-.001, center.lng+Math.random()*.002-.001],{
+      radius:8,color:'#6b7280',fillColor:'#6b7280',fillOpacity:.5,weight:2
+    }).addTo(canvassMap);
   }
 }
 
-// Auto-load token from localStorage
+function markDoor(status) {
+  if(status==='interested') { interestedCount++; document.getElementById('cInterested').textContent = interestedCount; }
+}
+
+function skipTrace() {
+  alert('Skip Trace Result:\nOwner: Maria L. Rodriguez\nPhone: (407) 555-1234\nEmail: mrodriguez@gmail.com\nLanguage: Spanish\nHome Value: $285,000\nPurchased: Nov 2026 (New Mover!)\n\nMatch Confidence: 92%\nSource: DatosMaestros MDM + County Records');
+}
+
+// ═══════════════════════════════════════════════════
+// CRM KANBAN
+// ═══════════════════════════════════════════════════
+
+function renderKanban() {
+  const kanban = document.getElementById('kanban');
+  kanban.innerHTML = STAGES.map(stage => {
+    const leads = LEADS.filter(l => l.stage === stage.id);
+    return `<div class="kanban-col">
+      <div class="kanban-col-header">
+        <h3 style="color:${stage.color}">${stage.name}</h3>
+        <span class="count">${leads.length}</span>
+      </div>
+      <div class="kanban-col-body">
+        ${leads.map(l => `
+          <div class="lead-card" draggable="true">
+            <div class="name">${l.name} <span class="score">${l.score}</span></div>
+            <div class="addr">${l.addr}</div>
+            <div class="phone">${l.phone}</div>
+            <div class="tags">
+              ${l.lang==='ES'?'<span class="tag tag-es">ES Bilingual</span>':''}
+              ${l.score>=80?'<span class="tag tag-hot">HOT</span>':''}
+              ${l.step===0?'<span class="tag tag-new">New</span>':''}
+              <span class="tag tag-step">Step ${l.step}/24</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('leadCount').textContent = LEADS.length;
+}
+
+// ═══════════════════════════════════════════════════
+// JOURNEYS
+// ═══════════════════════════════════════════════════
+
+function renderJourneys() {
+  document.getElementById('journeyGrid').innerHTML = JOURNEYS.map(j => {
+    const steps = Array.from({length:j.steps},(_,i) =>
+      `<div class="step ${i<j.active-1?'done':i===j.active-1?'active':''}"></div>`
+    ).join('');
+    return `<div class="journey-card">
+      <h3>${j.name}</h3>
+      <div class="desc">${j.template} | ${j.steps} steps</div>
+      <div class="steps">${steps}</div>
+      <div class="metrics">
+        <div class="metric">Enrolled: <span class="v">${j.enrolled}</span></div>
+        <div class="metric">Delivered: <span class="v">${j.delivered}</span></div>
+        <div class="metric">Opens: <span class="v">${j.opens}%</span></div>
+        <div class="metric">Appts: <span class="v">${j.appts}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// SOCIAL MEDIA
+// ═══════════════════════════════════════════════════
+
+function renderSocial() {
+  document.getElementById('socialGrid').innerHTML = SOCIAL_POSTS.map(p => {
+    const statusColor = p.status==='scheduled'?'var(--green)':p.status==='draft'?'var(--yellow)':'var(--cyan)';
+    return `<div class="social-card">
+      <div class="preview">
+        <div class="platform">${p.platform}</div>
+        <div class="text">${p.text}</div>
+      </div>
+      <div class="bar">
+        <span class="status" style="color:${statusColor}">${p.status.toUpperCase()} — ${p.time}</span>
+        <button>${p.status==='scheduled'?'Edit':'Post Now'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// TRAINING
+// ═══════════════════════════════════════════════════
+
+function renderTraining() {
+  document.getElementById('trainingList').innerHTML = TRAINING.map(t => {
+    const color = t.progress>=80?'var(--green)':t.progress>=40?'var(--yellow)':t.progress>0?'var(--cyan)':'var(--muted)';
+    return `<div class="training-card">
+      <h3>${t.name} <span style="float:right;font-size:11px;color:${color}">${t.progress}%</span></h3>
+      <div class="desc">${t.desc}</div>
+      <div class="progress-bar"><div class="fill" style="width:${t.progress}%"></div></div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">${t.type} ${t.type==='Roleplay'?'— <a href="#" style="color:var(--cyan)" onclick="alert(\'Starting AI roleplay session...\\n\\nAI: Hi, I saw your flyer about water treatment. How much does this cost?\\n\\nYour turn — practice your response!\')">Start Practice</a>':''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+
 window.addEventListener('DOMContentLoaded', () => {
-  const saved = localStorage.getItem('mapbox_token');
-  if (saved) {
-    document.getElementById('tokenInput').value = saved;
-  }
+  initMap();
+  renderKanban();
+  renderJourneys();
+  renderSocial();
+  renderTraining();
 });
-
-function initMap() {
-  const token = document.getElementById('tokenInput').value.trim();
-  if (!token) { alert('Enter a Mapbox token'); return; }
-  localStorage.setItem('mapbox_token', token);
-
-  mapboxgl.accessToken = token;
-  map = new mapboxgl.Map({
-    container: 'map',
-    style: 'mapbox://styles/mapbox/dark-v11',
-    center: [-83.5, 32.5],
-    zoom: 4.5,
-    pitch: 20,
-  });
-
-  map.addControl(new mapboxgl.NavigationControl(), 'top-right');
-
-  map.on('load', () => {
-    addDealerTerritories();
-    addCityMarkers();
-    renderSidebar();
-  });
-}
 </script>
 </body>
 </html>
